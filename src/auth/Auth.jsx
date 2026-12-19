@@ -1,8 +1,61 @@
 import { useState } from 'react'
+import { LOGIN_URL, REGISTER_URL } from '../api.js'
 
 export default function Auth() {
   const [isRegistering, setIsRegistering] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [message, setMessage] = useState('')
   const title = isRegistering ? 'Реєстрація' : 'Вхід'
+
+  function changeMode(registering) {
+    setIsRegistering(registering)
+    setMessage('')
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+
+    if (isSubmitting) return
+
+    const formData = new FormData(event.currentTarget)
+    const credentials = {
+      email: formData.get('email'),
+      password: formData.get('password'),
+    }
+    const body = isRegistering
+      ? { ...credentials, name: formData.get('name') }
+      : credentials
+    const url = isRegistering ? REGISTER_URL : LOGIN_URL
+
+    setMessage('')
+    setIsSubmitting(true)
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setMessage(data.message || 'Не вдалося виконати запит')
+        return
+      }
+
+      if (isRegistering) {
+        setMessage(data.message || 'Перевірте пошту, щоб підтвердити реєстрацію')
+        return
+      }
+
+      setMessage(data.token ? 'Успішний вхід' : 'Сервер не повернув токен')
+    } catch {
+      setMessage('Не вдалося отримати відповідь від сервера')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <main className="container py-5">
@@ -12,7 +65,8 @@ export default function Auth() {
             type="button"
             className={`btn ${isRegistering ? 'btn-outline-primary' : 'btn-primary'}`}
             aria-pressed={!isRegistering}
-            onClick={() => setIsRegistering(false)}
+            disabled={isSubmitting}
+            onClick={() => changeMode(false)}
           >
             Вхід
           </button>
@@ -20,7 +74,8 @@ export default function Auth() {
             type="button"
             className={`btn ${isRegistering ? 'btn-primary' : 'btn-outline-primary'}`}
             aria-pressed={isRegistering}
-            onClick={() => setIsRegistering(true)}
+            disabled={isSubmitting}
+            onClick={() => changeMode(true)}
           >
             Реєстрація
           </button>
@@ -30,7 +85,7 @@ export default function Auth() {
 
         <form
           key={title}
-          onSubmit={(event) => event.preventDefault()}
+          onSubmit={handleSubmit}
           onInvalid={(event) => {
             const input = event.target
 
@@ -42,6 +97,22 @@ export default function Auth() {
           }}
           onInput={(event) => event.target.setCustomValidity('')}
         >
+          {isRegistering && (
+            <div className="mb-3">
+              <label htmlFor="name" className="form-label">
+                Ім’я
+              </label>
+              <input
+                id="name"
+                className="form-control"
+                type="text"
+                name="name"
+                autoComplete="name"
+                required
+              />
+            </div>
+          )}
+
           <div className="mb-3">
             <label htmlFor="email" className="form-label">
               Електронна пошта
@@ -70,9 +141,19 @@ export default function Auth() {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary w-100">
+          <button
+            type="submit"
+            className="btn btn-primary w-100"
+            disabled={isSubmitting}
+          >
             {isRegistering ? 'Зареєструватися' : 'Увійти'}
           </button>
+
+          {message && (
+            <p className="mt-3 mb-0" role="status">
+              {message}
+            </p>
+          )}
         </form>
       </section>
     </main>
