@@ -1,5 +1,5 @@
-import Auth from './auth/Auth.jsx'
+import Home from './pages/Home.jsx'
 
 export default function App() {
-  return <Auth />
+  return <Home />
 }
