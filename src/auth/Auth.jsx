@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { LOGIN_URL, REGISTER_URL } from '../api.js'
 
-export default function Auth() {
+export default function Auth({ onLogin }) {
   const [isRegistering, setIsRegistering] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState('')
@@ -49,7 +49,13 @@ export default function Auth() {
         return
       }
 
-      setMessage(data.token ? 'Успішний вхід' : 'Сервер не повернув токен')
+      if (!data.token) {
+        setMessage('Сервер не повернув токен')
+        return
+      }
+
+      setMessage('Успішний вхід')
+      onLogin?.({ token: data.token, user: data.user })
     } catch {
       setMessage('Не вдалося отримати відповідь від сервера')
     } finally {
