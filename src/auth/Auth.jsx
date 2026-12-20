@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { LOGIN_URL, REGISTER_URL } from '../api.js'
 
-export default function Auth({ onLogin }) {
-  const [isRegistering, setIsRegistering] = useState(false)
+export default function Auth({ onLogin, isRegistering, onModeChange }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const title = isRegistering ? 'Реєстрація' : 'Вхід'
 
   function changeMode(registering) {
-    setIsRegistering(registering)
+    onModeChange(registering)
     setMessage('')
   }
 
@@ -64,8 +63,8 @@ export default function Auth({ onLogin }) {
   }
 
   return (
-    <main className="container py-5">
-      <section className="col-12 col-sm-8 col-md-6 col-lg-4 mx-auto">
+    <main className="account-page">
+      <section className="account-card">
         <div className="btn-group w-100 mb-4" role="group" aria-label="Режим форми">
           <button
             type="button"
@@ -87,7 +86,7 @@ export default function Auth({ onLogin }) {
           </button>
         </div>
 
-        <h1 className="h3 mb-4">{title}</h1>
+        <h1 className="account-title">{title}</h1>
 
         <form
           key={title}

@@ -1,0 +1,339 @@
+#root:has(> .maisternia) {
+  width: 100%;
+  border: 0;
+}
+
+.maisternia {
+  --studio-paper: #faf8f2;
+  --studio-ink: #292b22;
+  --studio-muted: #5e6052;
+  --studio-line: #ded9cc;
+  --studio-accent: #9b3d26;
+  --studio-accent-hover: #7b2e1c;
+  --studio-serif: Georgia, 'Times New Roman', serif;
+  --text-h: var(--studio-ink);
+  min-height: 100vh;
+  color-scheme: light;
+  color: var(--studio-ink);
+  background: var(--studio-paper);
+  text-align: left;
+  font-size: 16px;
+}
+
+.maisternia-shell {
+  width: min(100% - 3rem, 1140px);
+  margin-inline: auto;
+}
+
+.maisternia-header {
+  border-bottom: 1px solid var(--studio-line);
+}
+
+.maisternia-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: 'brand links account';
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  min-height: 70px;
+  padding-block: 0.625rem;
+}
+
+.maisternia-wordmark,
+.maisternia-nav__link {
+  padding: 0.5rem 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+}
+
+.maisternia-wordmark {
+  grid-area: brand;
+  justify-self: start;
+  font: bold 1.65rem/1 var(--studio-serif);
+}
+
+.maisternia-wordmark span {
+  color: var(--studio-accent);
+}
+
+.maisternia-nav__links {
+  grid-area: links;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.5rem;
+}
+
+.maisternia-nav__link {
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.maisternia-nav__link:hover,
+.maisternia-nav__link[aria-current='page'] {
+  color: var(--studio-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.4rem;
+}
+
+.maisternia-nav__account {
+  grid-area: account;
+  justify-self: end;
+}
+
+.studio-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: 600 0.925rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.studio-button--primary {
+  color: #fff;
+  background: var(--studio-accent);
+}
+
+.studio-button--primary:hover {
+  color: #fff;
+  background: var(--studio-accent-hover);
+}
+
+.studio-button--outline {
+  border-color: #b7b3a3;
+  color: var(--studio-ink);
+  background: transparent;
+}
+
+.studio-button--outline:hover {
+  border-color: var(--studio-ink);
+  background: #f0ece2;
+}
+
+.studio-button:disabled {
+  border-color: #e6e1d8;
+  color: var(--studio-muted);
+  background: #eeeae2;
+  cursor: default;
+}
+
+.maisternia-nav button:focus-visible,
+.studio-button:focus-visible,
+.studio-search input:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 3px;
+}
+
+.maisternia-main {
+  padding-block: 2rem 4rem;
+}
+
+.studio-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--studio-line);
+  border-radius: 14px;
+  background: #eee5d2;
+}
+
+.studio-hero__content {
+  align-self: center;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.studio-hero__content h1,
+.studio-catalog__heading :is(h1, h2) {
+  margin: 0;
+  color: var(--studio-ink);
+  font-family: var(--studio-serif);
+  font-weight: normal;
+  letter-spacing: -0.035em;
+}
+
+.studio-hero__content h1 {
+  font-size: clamp(2.4rem, 4.4vw, 3.75rem);
+  line-height: 0.99;
+}
+
+.studio-hero__content p {
+  max-width: 34ch;
+  margin: 1.25rem 0 1.5rem;
+  color: var(--studio-muted);
+  line-height: 1.55;
+}
+
+.studio-hero__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 350px;
+  object-fit: cover;
+  object-position: 55% center;
+}
+
+.studio-hero + .studio-catalog {
+  margin-top: 2.625rem;
+}
+
+.studio-catalog {
+  scroll-margin-top: 1rem;
+}
+
+.studio-catalog__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem 1rem;
+  margin-bottom: 1.125rem;
+}
+
+.studio-catalog__heading :is(h1, h2) {
+  font-size: clamp(1.85rem, 3vw, 2.65rem);
+  line-height: 1.08;
+}
+
+.studio-search {
+  width: min(100%, 19rem);
+}
+
+.studio-search input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #b7b3a3;
+  border-radius: 8px;
+  color: var(--studio-ink);
+  background: #fff;
+}
+
+.studio-search input::placeholder {
+  color: var(--studio-muted);
+}
+
+.studio-empty {
+  padding: 1.125rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 8px;
+  color: var(--studio-muted);
+}
+
+.workshop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.workshop-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.2rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  background: #fffefa;
+  overflow-wrap: anywhere;
+}
+
+.workshop-card__date {
+  margin: 0 0 0.65rem;
+  color: var(--studio-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.workshop-card__title {
+  margin: 0 0 0.5rem;
+  color: var(--studio-ink);
+  font: bold 1.35rem/1.18 var(--studio-serif);
+  letter-spacing: normal;
+}
+
+.workshop-card__instructor,
+.workshop-card__description,
+.workshop-card__places {
+  color: var(--studio-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.workshop-card__instructor {
+  margin: 0 0 0.55rem;
+}
+
+.workshop-card__description {
+  margin: 0 0 0.9rem;
+}
+
+.workshop-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 0.75rem;
+  margin-top: auto;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--studio-line);
+}
+
+.workshop-card__places {
+  margin: 0;
+}
+
+@media (max-width: 60rem) {
+  .workshop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 42rem) {
+  .maisternia-shell {
+    width: calc(100% - 2rem);
+  }
+
+  .maisternia-nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand account'
+      'links links';
+    gap: 0 0.75rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .maisternia-nav__links {
+    gap: 0 1rem;
+  }
+
+  .maisternia-main {
+    padding-block: 1rem 2.5rem;
+  }
+
+  .studio-hero,
+  .workshop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-hero__image {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    object-position: center 56%;
+  }
+
+  .studio-hero + .studio-catalog {
+    margin-top: 1.75rem;
+  }
+
+  .studio-search {
+    width: 100%;
+  }
+}

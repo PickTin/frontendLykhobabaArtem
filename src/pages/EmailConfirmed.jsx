@@ -12,10 +12,10 @@ export default function EmailConfirmed() {
   }, [])
 
   return (
-    <main className="container py-5">
-      <section className="mx-auto rounded-3 border bg-light p-4 text-center col-md-8 col-lg-6">
-        <h1 className="h3 mt-0 mb-3 text-dark">Пошту підтверджено</h1>
-        <p className="mb-3 text-dark">
+    <main className="account-page">
+      <section className="account-card account-card--summary">
+        <h1 className="account-title">Пошту підтверджено</h1>
+        <p className="mb-4">
           Зараз відкриється форма входу. Можеш також перейти до неї одразу.
         </p>
         <a className="btn btn-primary" href={LOGIN_PATH}>

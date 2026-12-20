@@ -6,11 +6,12 @@ export default function AdminPanel({ catalog, drafts, onSaveDraft, onReload, tok
   const [editingId, setEditingId] = useState(null)
 
   return (
-    <main className="container py-4 text-start">
-      <h1 className="h3 text-body mt-0 mb-3">Панель адміністратора</h1>
+    <main className="site-shell admin-page">
+      <h1 className="page-title">Панель адміністратора</h1>
       <UserRoleEditor token={token} currentUserId={currentUserId} />
 
-      <p className="mb-4">Тут можна підготувати чернетку назви й опису майстер-класу.</p>
+      <h2 className="admin-section-title">Майстер-класи</h2>
+      <p className="admin-caption">Зміни назви й опису зберігаються як локальні чернетки.</p>
 
       {catalog.error && (
         <div className="alert alert-danger" role="alert">

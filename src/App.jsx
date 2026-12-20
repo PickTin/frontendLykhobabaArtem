@@ -1,27 +1,31 @@
+import SiteHeader, { pageForPath } from './components/SiteHeader.jsx'
 import EmailConfirmed from './pages/EmailConfirmed.jsx'
 import Home from './pages/Home.jsx'
 import PasswordRecovery from './pages/PasswordRecovery.jsx'
 
-const initialPages = {
-  '/login': 'auth',
-  '/admin': 'admin',
-}
-
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  let standalonePage
 
   if (path === '/email-confirmed') {
-    return <EmailConfirmed />
-  }
-
-  if (path === '/forgot-password') {
-    return <PasswordRecovery />
-  }
-
-  if (path === '/reset-password' || path.startsWith('/reset-password/')) {
+    standalonePage = <EmailConfirmed />
+  } else if (path === '/forgot-password') {
+    standalonePage = <PasswordRecovery />
+  } else if (path === '/reset-password' || path.startsWith('/reset-password/')) {
     const token = /^\/reset-password\/([^/]+)$/.exec(path)?.[1] ?? ''
-    return <PasswordRecovery resetToken={token} />
+    standalonePage = <PasswordRecovery resetToken={token} />
   }
 
-  return <Home initialPage={initialPages[path]} />
+  return (
+    <div className="site">
+      {standalonePage ? (
+        <>
+          <SiteHeader />
+          {standalonePage}
+        </>
+      ) : (
+        <Home initialPage={pageForPath(path)} />
+      )}
+    </div>
+  )
 }

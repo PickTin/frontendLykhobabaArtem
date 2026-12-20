@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import Auth from '../auth/Auth.jsx'
 import AdminPanel from '../admin/AdminPanel.jsx'
+import SiteHeader, { pageForPath, sitePaths } from '../components/SiteHeader.jsx'
+import heroPhoto from '../assets/catalog-photo.jpg'
 import { cancelBooking, createBooking, getMasterClasses, getMyBookings } from '../api.js'
 
 const loading = { items: null, error: '' }
+const requiresLogin = (page) => page === 'bookings' || page === 'admin'
 const dateFormat = new Intl.DateTimeFormat('uk-UA', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -13,24 +16,27 @@ function errorMessage(error) {
   return error instanceof TypeError ? 'Не вдалося з’єднатися з API' : error.message
 }
 
-function WorkshopInfo({ workshop }) {
+function WorkshopInfo({ workshop, heading: Heading = 'h3' }) {
   return (
     <>
-      <h2 className="h5 text-body">{workshop.title}</h2>
-      <p className="mb-2">
+      <p className="workshop-card__date">
         <time dateTime={workshop.date}>{dateFormat.format(new Date(workshop.date))}</time>
       </p>
-      {workshop.instructor?.name && <p className="mb-2">Викладач: {workshop.instructor.name}</p>}
-      {workshop.description && <p className="mb-2">{workshop.description}</p>}
-      <p className="mb-3">Вільних місць: {workshop.availablePlaces} із {workshop.totalPlaces}</p>
+      <Heading className="workshop-card__title">{workshop.title}</Heading>
+      {workshop.instructor?.name && (
+        <p className="workshop-card__instructor">Майстер: {workshop.instructor.name}</p>
+      )}
+      {workshop.description && <p className="workshop-card__description">{workshop.description}</p>}
     </>
   )
 }
 
 export default function Home({ initialPage = 'catalog' }) {
-  const [page, setPage] = useState(initialPage === 'admin' ? 'auth' : initialPage)
-  const [pageAfterLogin, setPageAfterLogin] = useState(initialPage === 'admin' ? 'admin' : 'catalog')
+  const [page, setPage] = useState(requiresLogin(initialPage) ? 'login' : initialPage)
+  const [pageAfterLogin, setPageAfterLogin] = useState(requiresLogin(initialPage) ? initialPage : 'catalog')
   const [session, setSession] = useState(null)
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '')
+  const [availableOnly, setAvailableOnly] = useState(false)
   const [adminDrafts, setAdminDrafts] = useState({})
   const [catalog, setCatalog] = useState(loading)
   const [bookings, setBookings] = useState(loading)
@@ -72,25 +78,45 @@ export default function Home({ initialPage = 'catalog' }) {
     return () => controller.abort()
   }, [token, revision])
 
-  function navigate(nextPage) {
-    if (nextPage === 'admin' && window.location.pathname !== '/admin') {
-      window.history.replaceState(null, '', '/admin')
-    } else if (nextPage !== 'admin' && window.location.pathname === '/admin') {
-      window.history.replaceState(null, '', '/')
+  useEffect(() => {
+    function restorePage() {
+      const nextPage = pageForPath(window.location.pathname.replace(/\/+$/, '') || '/')
+      const needsLogin = requiresLogin(nextPage) && !token
+      setPageAfterLogin(needsLogin ? nextPage : 'catalog')
+      setPage(needsLogin ? 'login' : nextPage)
     }
 
-    setPage(nextPage)
+    window.addEventListener('popstate', restorePage)
+    return () => window.removeEventListener('popstate', restorePage)
+  }, [token])
+
+  function navigate(nextPage) {
+    if (requiresLogin(nextPage) && !token) {
+      setPageAfterLogin(nextPage)
+      changeScreen('login')
+      return
+    }
+
+    if (nextPage === 'login' && page !== 'register' && page !== 'login') {
+      setPageAfterLogin('catalog')
+    }
+
+    changeScreen(nextPage)
   }
 
-  function openLogin(nextPage) {
-    setPageAfterLogin(nextPage)
-    setPage('auth')
+  function changeScreen(nextPage, replace = false) {
+    const nextPath = sitePaths[nextPage]
+    if (window.location.pathname !== nextPath) {
+      window.history[replace ? 'replaceState' : 'pushState'](null, '', nextPath)
+    }
+    setPage(nextPage)
+    window.scrollTo(0, 0)
   }
 
   function handleLogin(data) {
     setSession(data)
     setBookings(loading)
-    navigate(pageAfterLogin)
+    changeScreen(pageAfterLogin, true)
   }
 
   function handleLogout() {
@@ -99,7 +125,14 @@ export default function Home({ initialPage = 'catalog' }) {
     setBookings(loading)
     setMessage('')
     setActionError('')
+    setPageAfterLogin('catalog')
+    changeScreen('catalog', true)
+  }
+
+  function handleSearch(event) {
+    event.preventDefault()
     navigate('catalog')
+    window.requestAnimationFrame(() => document.getElementById('catalog')?.scrollIntoView())
   }
 
   function refreshLists() {
@@ -128,7 +161,8 @@ export default function Home({ initialPage = 'catalog' }) {
 
   function book(workshopId) {
     if (!token) {
-      openLogin('catalog')
+      setPageAfterLogin('catalog')
+      changeScreen('login')
       return
     }
 
@@ -136,41 +170,32 @@ export default function Home({ initialPage = 'catalog' }) {
   }
 
   const list = showBookings ? bookings : catalog
-  const emptyText = showBookings ? 'У вас ще немає записів.' : 'Поки немає майстер-класів.'
+  const query = search.trim().toLocaleLowerCase('uk-UA')
+  const visibleWorkshops = catalog.items?.filter((workshop) => {
+    const searchable = [workshop.title, workshop.instructor?.name, workshop.description].join(' ')
+    return (!availableOnly || workshop.availablePlaces > 0) && searchable.toLocaleLowerCase('uk-UA').includes(query)
+  })
 
   return (
     <>
-      <header className="border-bottom">
-        <nav className="container d-flex flex-wrap align-items-center gap-2 py-3" aria-label="Головне меню">
-          <span className="fw-bold me-auto">Майстерня</span>
-          <button type="button" className="btn btn-outline-primary" onClick={() => navigate('catalog')}>
-            Каталог
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline-primary"
-            onClick={() => token ? navigate('bookings') : openLogin('bookings')}
-          >
-            Мої записи
-          </button>
-          {isAdmin && (
-            <button type="button" className="btn btn-outline-primary" onClick={() => navigate('admin')}>
-              Адмінпанель
-            </button>
-          )}
-          {token ? (
-            <button type="button" className="btn btn-outline-secondary" disabled={isSaving} onClick={handleLogout}>
-              Вийти
-            </button>
-          ) : (
-            <button type="button" className="btn btn-outline-primary" onClick={() => openLogin('catalog')}>
-              Увійти
-            </button>
-          )}
-        </nav>
-      </header>
+      <SiteHeader
+        page={page}
+        search={{ value: search, onChange: (event) => setSearch(event.target.value) }}
+        onSearch={handleSearch}
+        onNavigate={navigate}
+        isAdmin={isAdmin}
+        onLogout={token ? handleLogout : undefined}
+        isSaving={isSaving}
+      />
 
-      {page === 'auth' && <Auth onLogin={handleLogin} />}
+      {(page === 'login' || page === 'register') && (
+        <Auth
+          key={page}
+          isRegistering={page === 'register'}
+          onModeChange={(isRegistering) => changeScreen(isRegistering ? 'register' : 'login', true)}
+          onLogin={handleLogin}
+        />
+      )}
 
       {page === 'admin' && (
         isAdmin ? (
@@ -192,38 +217,84 @@ export default function Home({ initialPage = 'catalog' }) {
       )}
 
       {(page === 'catalog' || showBookings) && (
-        <main className="container py-4 text-start">
-          <h1 className="h3 text-body mt-0 mb-4">
-            {showBookings ? 'Мої записи' : 'Каталог майстер-класів'}
-          </h1>
-
-          {message && <p className="alert alert-success" role="status">{message}</p>}
-          {actionError && <p className="alert alert-danger" role="alert">{actionError}</p>}
-
-          {(list.error || (!showBookings && bookings.error)) && (
-            <div className="alert alert-danger" role="alert">
-              <p className="mb-2">{list.error || bookings.error}</p>
-              <button type="button" className="btn btn-outline-danger" onClick={refreshLists}>
-                Спробувати ще раз
-              </button>
-            </div>
+        <main className="browse-page">
+          {!showBookings && (
+            <section className="site-shell studio-hero" aria-labelledby="studio-title">
+              <div className="studio-hero__content">
+                <h1 id="studio-title">Знайди свій<br />майстер‑клас</h1>
+                <p>Обери заняття, перевір дату й запишись у майстерню.</p>
+                <a className="studio-button studio-button--primary" href="#catalog">
+                  Переглянути заняття <span aria-hidden="true">↓</span>
+                </a>
+              </div>
+              <div className="studio-hero__photo">
+                <img
+                  className="studio-hero__image"
+                  src={heroPhoto}
+                  alt="Учасники майстер-класу працюють із глиною за спільним столом"
+                  width="1280"
+                  height="854"
+                  fetchPriority="high"
+                />
+              </div>
+            </section>
           )}
-          {!list.items && !list.error && <p role="status">Завантажуємо…</p>}
-          {list.items?.length === 0 && <p>{emptyText}</p>}
 
-          <div className="row g-3">
-            {showBookings ? bookings.items?.map((booking) => (
-              <div key={booking._id} className="col-12 col-md-6">
-                <article className="card h-100">
-                  <div className="card-body">
-                    {booking.masterClass ? (
-                      <WorkshopInfo workshop={booking.masterClass} />
-                    ) : (
-                      <h2 className="h5 text-body">Майстер-клас недоступний</h2>
-                    )}
+          <section id="catalog" className="site-shell studio-catalog" aria-labelledby="catalog-title">
+            <div className="studio-catalog__heading">
+              {showBookings ? (
+                <h1 id="catalog-title">Мої записи</h1>
+              ) : (
+                <>
+                  <h2 id="catalog-title">Найближчі майстер-класи</h2>
+                  <label className="catalog-filter">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      checked={availableOnly}
+                      onChange={(event) => setAvailableOnly(event.target.checked)}
+                    />
+                    Є вільні місця
+                  </label>
+                </>
+              )}
+            </div>
+
+            {message && <p className="alert alert-success" role="status">{message}</p>}
+            {actionError && <p className="alert alert-danger" role="alert">{actionError}</p>}
+
+            {(list.error || (!showBookings && bookings.error)) && (
+              <div className="alert alert-danger" role="alert">
+                <p className="mb-2">{list.error || bookings.error}</p>
+                <button type="button" className="btn btn-outline-danger" onClick={refreshLists}>
+                  Спробувати ще раз
+                </button>
+              </div>
+            )}
+            {!list.items && !list.error && <p className="studio-empty" role="status">Завантажуємо…</p>}
+            {list.items?.length === 0 && (
+              <p className="studio-empty">
+                {showBookings ? 'У вас ще немає записів.' : 'Поки немає майстер-класів.'}
+              </p>
+            )}
+            {!showBookings && catalog.items?.length > 0 && visibleWorkshops.length === 0 && (
+              <p className="studio-empty" role="status">
+                За цими умовами занять не знайдено.
+              </p>
+            )}
+
+            <div className="workshop-grid">
+              {showBookings ? bookings.items?.map((booking) => (
+                <article key={booking._id} className="workshop-card">
+                  {booking.masterClass ? (
+                    <WorkshopInfo workshop={booking.masterClass} heading="h2" />
+                  ) : (
+                    <h2 className="workshop-card__title">Майстер-клас недоступний</h2>
+                  )}
+                  <div className="workshop-card__footer">
                     <button
                       type="button"
-                      className="btn btn-outline-danger"
+                      className="studio-button studio-button--outline"
                       disabled={isSaving}
                       onClick={() => updateBooking(() => cancelBooking(booking._id, token))}
                     >
@@ -231,20 +302,21 @@ export default function Home({ initialPage = 'catalog' }) {
                     </button>
                   </div>
                 </article>
-              </div>
-            )) : catalog.items?.map((workshop) => {
-              const isBooked = bookings.items?.some((booking) => booking.masterClass?._id === workshop._id)
-              const isFull = workshop.availablePlaces <= 0
-              const label = isBooked ? 'Ви записані' : isFull ? 'Місць немає' : 'Записатися'
+              )) : visibleWorkshops?.map((workshop) => {
+                const isBooked = bookings.items?.some((booking) => booking.masterClass?._id === workshop._id)
+                const isFull = workshop.availablePlaces <= 0
+                const label = isBooked ? 'Ви записані' : isFull ? 'Місць немає' : 'Записатися'
 
-              return (
-                <div key={workshop._id} className="col-12 col-md-6">
-                  <article className="card h-100">
-                    <div className="card-body">
-                      <WorkshopInfo workshop={workshop} />
+                return (
+                  <article key={workshop._id} className="workshop-card">
+                    <WorkshopInfo workshop={workshop} />
+                    <div className="workshop-card__footer">
+                      <p className="workshop-card__places">
+                        Вільних місць: <strong>{workshop.availablePlaces} із {workshop.totalPlaces}</strong>
+                      </p>
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className="studio-button studio-button--primary"
                         disabled={isSaving || isFull || isBooked || Boolean(token && !bookings.items)}
                         onClick={() => book(workshop._id)}
                       >
@@ -252,10 +324,10 @@ export default function Home({ initialPage = 'catalog' }) {
                       </button>
                     </div>
                   </article>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          </section>
         </main>
       )}
     </>

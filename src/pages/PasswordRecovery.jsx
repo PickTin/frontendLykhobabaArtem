@@ -33,9 +33,9 @@ export default function PasswordRecovery({ resetToken = null }) {
   }
 
   return (
-    <main className="container py-5 text-start">
-      <section className="col-12 col-sm-8 col-lg-5 mx-auto">
-        <h1 className="h3 text-body mt-0 mb-4">
+    <main className="account-page">
+      <section className="account-card">
+        <h1 className="account-title">
           {isReset ? 'Новий пароль' : 'Відновлення пароля'}
         </h1>
 
