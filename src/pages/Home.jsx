@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Auth from '../auth/Auth.jsx'
+import AdminPanel from '../admin/AdminPanel.jsx'
 import { cancelBooking, createBooking, getMasterClasses, getMyBookings } from '../api.js'
 
 const loading = { items: null, error: '' }
@@ -27,9 +28,10 @@ function WorkshopInfo({ workshop }) {
 }
 
 export default function Home({ initialPage = 'catalog' }) {
-  const [page, setPage] = useState(initialPage)
-  const [pageAfterLogin, setPageAfterLogin] = useState('catalog')
+  const [page, setPage] = useState(initialPage === 'admin' ? 'auth' : initialPage)
+  const [pageAfterLogin, setPageAfterLogin] = useState(initialPage === 'admin' ? 'admin' : 'catalog')
   const [session, setSession] = useState(null)
+  const [adminDrafts, setAdminDrafts] = useState({})
   const [catalog, setCatalog] = useState(loading)
   const [bookings, setBookings] = useState(loading)
   const [revision, setRevision] = useState(0)
@@ -37,6 +39,7 @@ export default function Home({ initialPage = 'catalog' }) {
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
   const token = session?.token
+  const isAdmin = Boolean(token && session?.user?.role === 'admin')
   const showBookings = page === 'bookings'
 
   useEffect(() => {
@@ -69,6 +72,16 @@ export default function Home({ initialPage = 'catalog' }) {
     return () => controller.abort()
   }, [token, revision])
 
+  function navigate(nextPage) {
+    if (nextPage === 'admin' && window.location.pathname !== '/admin') {
+      window.history.replaceState(null, '', '/admin')
+    } else if (nextPage !== 'admin' && window.location.pathname === '/admin') {
+      window.history.replaceState(null, '', '/')
+    }
+
+    setPage(nextPage)
+  }
+
   function openLogin(nextPage) {
     setPageAfterLogin(nextPage)
     setPage('auth')
@@ -77,15 +90,16 @@ export default function Home({ initialPage = 'catalog' }) {
   function handleLogin(data) {
     setSession(data)
     setBookings(loading)
-    setPage(pageAfterLogin)
+    navigate(pageAfterLogin)
   }
 
   function handleLogout() {
     setSession(null)
+    setAdminDrafts({})
     setBookings(loading)
     setMessage('')
     setActionError('')
-    setPage('catalog')
+    navigate('catalog')
   }
 
   function refreshLists() {
@@ -129,16 +143,21 @@ export default function Home({ initialPage = 'catalog' }) {
       <header className="border-bottom">
         <nav className="container d-flex flex-wrap align-items-center gap-2 py-3" aria-label="Головне меню">
           <span className="fw-bold me-auto">Майстерня</span>
-          <button type="button" className="btn btn-outline-primary" onClick={() => setPage('catalog')}>
+          <button type="button" className="btn btn-outline-primary" onClick={() => navigate('catalog')}>
             Каталог
           </button>
           <button
             type="button"
             className="btn btn-outline-primary"
-            onClick={() => token ? setPage('bookings') : openLogin('bookings')}
+            onClick={() => token ? navigate('bookings') : openLogin('bookings')}
           >
             Мої записи
           </button>
+          {isAdmin && (
+            <button type="button" className="btn btn-outline-primary" onClick={() => navigate('admin')}>
+              Адмінпанель
+            </button>
+          )}
           {token ? (
             <button type="button" className="btn btn-outline-secondary" disabled={isSaving} onClick={handleLogout}>
               Вийти
@@ -151,9 +170,28 @@ export default function Home({ initialPage = 'catalog' }) {
         </nav>
       </header>
 
-      {page === 'auth' ? (
-        <Auth onLogin={handleLogin} />
-      ) : (
+      {page === 'auth' && <Auth onLogin={handleLogin} />}
+
+      {page === 'admin' && (
+        isAdmin ? (
+          <AdminPanel
+            token={token}
+            currentUserId={session.user._id}
+            catalog={catalog}
+            drafts={adminDrafts}
+            onReload={refreshLists}
+            onSaveDraft={(id, fields) => {
+              setAdminDrafts((current) => ({ ...current, [id]: fields }))
+            }}
+          />
+        ) : (
+          <main className="container py-4">
+            <p className="alert alert-warning" role="status">Ця сторінка доступна лише адміністраторам.</p>
+          </main>
+        )
+      )}
+
+      {(page === 'catalog' || showBookings) && (
         <main className="container py-4 text-start">
           <h1 className="h3 text-body mt-0 mb-4">
             {showBookings ? 'Мої записи' : 'Каталог майстер-класів'}

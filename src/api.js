@@ -51,3 +51,25 @@ export function createBooking(masterClassId, token) {
 export function cancelBooking(bookingId, token) {
   return request(`${BOOKINGS_URL}/${encodeURIComponent(bookingId)}`, { method: 'DELETE', token })
 }
+
+export function forgotPassword(email) {
+  return request(`${API_ROOT}/auth/forgot-password`, {
+    method: 'POST',
+    body: { email },
+  })
+}
+
+export function resetPassword(token, password) {
+  return request(`${API_ROOT}/auth/reset-password/${token}`, {
+    method: 'POST',
+    body: { password },
+  })
+}
+
+export function updateUserRole(userId, role, token) {
+  return request(`${API_ROOT}/auth/role/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    token,
+    body: { role },
+  })
+}

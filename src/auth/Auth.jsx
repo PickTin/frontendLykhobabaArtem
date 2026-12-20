@@ -161,6 +161,12 @@ export default function Auth({ onLogin }) {
             </p>
           )}
         </form>
+
+        {!isRegistering && (
+          <a className="d-inline-block mt-3" href="/forgot-password">
+            Забули пароль?
+          </a>
+        )}
       </section>
     </main>
   )
